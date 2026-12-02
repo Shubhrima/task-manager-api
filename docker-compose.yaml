@@ -12,6 +12,15 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  
+  prometheus:
+    image: prom/prometheus:v3.0.0
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - api
 
   api:
     build: .
@@ -26,3 +35,5 @@ services:
 
 volumes:
   pgdata: 
+
+
