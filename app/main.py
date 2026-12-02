@@ -6,6 +6,7 @@ from app.database import Base, engine
 from app.metrics import metrics_endpoint, metrics_middleware
 from app.routers import auth, tasks
 
+from app.tracing import setup_tracing
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -25,3 +26,5 @@ def health():
 
 
 app.add_api_route("/metrics", metrics_endpoint, include_in_schema=False)
+
+setup_tracing(app, engine)

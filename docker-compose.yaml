@@ -29,9 +29,25 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/taskdb
       SECRET_KEY: ${SECRET_KEY:-dev-only-change-me}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     depends_on:
       db:
         condition: service_healthy
+      otel-collector:
+        condition: service_started
+    
+  otel-collector:
+    image: otel/opentelemetry-collector:0.115.0
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otelcol/config.yaml:ro
+    depends_on:
+      - jaeger
+
+  jaeger:
+    image: jaegertracing/jaeger:2.4.0
+    ports:
+      - "16686:16686"
+
 
 volumes:
   pgdata: 
