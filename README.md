@@ -264,23 +264,3 @@ task-manager-api/
 ├── docker-compose.yaml
 └── Dockerfile
 ```
-
-## Known issues and lessons learned
-
-- **An unpinned dependency silently disabled SQL tracing.** For a while, traces showed HTTP spans but no database spans. The cause was in the API logs: the OpenTelemetry SQLAlchemy instrumentation supports SQLAlchemy below 2.1, and `pip` had installed 2.1.9, so the instrumentor skipped itself with only a log message. Pinning SQLAlchemy to 2.0.x in `requirements.txt` fixed it. Lesson: pin dependencies, and read the container logs before assuming a code bug.
-- **Grafana's p95 is an estimate.** `histogram_quantile` interpolates inside histogram buckets, so it is coarse when a value falls in a wide bucket. For exact latency percentiles, use the k6 output. Finer buckets in `app/metrics.py` would narrow the gap.
-- **Percentile panels are empty when there is no traffic.** That is expected: a percentile over zero requests has no value.
-- **Cold-cache query timings are misleading.** The first `EXPLAIN ANALYZE` after creating the index took 24 ms, because the pages were not cached yet. Warm measurements were used for all comparisons above.
-- **Tables are created with `create_all()` at startup.** That does not alter existing tables, so schema changes need a migration tool (see below).
-- **Dev-only defaults:** the Grafana `admin`/`admin` login, the default `SECRET_KEY`, and the Postgres password are for local use only.
-- **Tested on Python 3.14 (Docker image `python:3.14-slim`).** If a dependency has no wheel for your Python version, use a slightly older version and keep the Dockerfile in step.
-
-## What I would do next
-
-- **Alembic migrations** instead of `create_all()`, so the index and future schema changes are versioned.
-- **More than one Uvicorn worker** (or Gunicorn with Uvicorn workers) behind a load balancer, then re-run the load test to see how throughput scales. Prometheus metrics would need multiprocess mode.
-- **Cache the per-request user lookup** (for example with Redis), since it runs on every authenticated request.
-- **Trace sampling** and tuned exporter queue sizes, so traces stay complete under heavy load without overhead.
-- **Alerting rules** in Prometheus for error rate and p95 latency, plus an exemplar link from latency panels to Jaeger traces.
-- **Finer histogram buckets** around the latencies that matter, for more accurate dashboard percentiles.
-- **A CI job** that builds the Docker image and runs a smoke test against `docker compose up`.
