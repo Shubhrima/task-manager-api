@@ -47,6 +47,19 @@ services:
     image: jaegertracing/jaeger:2.4.0
     ports:
       - "16686:16686"
+  
+  grafana:
+    image: grafana/grafana:11.4.0
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/dashboards:ro
+    depends_on:
+      - prometheus
 
 
 volumes:
